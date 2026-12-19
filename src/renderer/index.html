@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>DownMan</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><img src="../../build/icon.png" alt=""><span>DownMan</span></div>
+
+      <div class="nav-group">
+        <div class="nav-label">Downloads</div>
+        <button class="nav-item active" data-view="downloads" data-f="all"><i data-i="list"></i><span>All</span><b></b></button>
+        <button class="nav-item" data-view="downloads" data-f="active"><i data-i="download"></i><span>Downloading</span><b></b></button>
+        <button class="nav-item" data-view="downloads" data-f="queued"><i data-i="clock"></i><span>Queued</span><b></b></button>
+        <button class="nav-item" data-view="downloads" data-f="paused"><i data-i="pause"></i><span>Paused</span><b></b></button>
+        <button class="nav-item" data-view="downloads" data-f="completed"><i data-i="check"></i><span>Completed</span><b></b></button>
+        <button class="nav-item" data-view="downloads" data-f="error"><i data-i="alert"></i><span>Failed</span><b></b></button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Manage</div>
+        <button class="nav-item" data-view="networks"><i data-i="network"></i><span>Networks</span><b id="navNets"></b></button>
+        <button class="nav-item" data-view="settings"><i data-i="gear"></i><span>Settings</span></button>
+      </div>
+
+      <div class="sidebar-foot">
+        <div class="foot-row"><span class="muted">Download speed</span><strong id="footSpeed">0 KB/s</strong></div>
+        <div class="foot-row"><span class="muted">Networks in use</span><strong id="footNets">0</strong></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- DOWNLOADS -->
+      <section id="view-downloads" class="view active">
+        <header class="toolbar">
+          <h1 id="listTitle">All downloads</h1>
+          <div class="spacer"></div>
+          <label class="search"><i data-i="search"></i><input id="search" placeholder="Search" spellcheck="false"></label>
+          <div class="btn-group">
+            <button class="btn icon" id="resumeAll" title="Resume all"><i data-i="play"></i></button>
+            <button class="btn icon" id="pauseAll" title="Pause all"><i data-i="pause"></i></button>
+            </div>
+          <button class="btn" id="clearDone" title="Remove completed downloads from the list">Clear completed</button>
+          <button id="addBtn" class="btn primary"><i data-i="plus"></i>New download</button>
+        </header>
+
+        <section class="overview">
+          <div class="stats">
+            <div class="stat"><span>Speed</span><strong id="statSpeed">0 KB/s</strong></div>
+            <div class="stat"><span>Active</span><strong id="statActive">0</strong></div>
+            <div class="stat"><span>Queued</span><strong id="statQueued">0</strong></div>
+            <div class="stat"><span>Downloaded today</span><strong id="statToday">0 B</strong></div>
+          </div>
+          <div class="mix" id="netMix"></div>
+          <div class="chart-wrap"><canvas id="chart"></canvas></div>
+        </section>
+
+        <div class="table" id="table">
+          <div class="thead">
+            <span>Name</span><span class="r">Size</span><span>Progress</span><span class="r">Speed</span><span class="r">Time left</span><span></span>
+          </div>
+          <div id="list" class="tbody"></div>
+          <div id="empty" class="empty">
+            <i data-i="download"></i>
+            <h2 id="emptyTitle">No downloads yet</h2>
+            <p id="emptyText">Paste a link with <kbd id="kbdMod">Ctrl</kbd> <kbd>V</kbd>, drop a link or .torrent file here, or click New download.</p>
+            <button class="btn primary" id="emptyAdd"><i data-i="plus"></i>New download</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- NETWORKS -->
+      <section id="view-networks" class="view">
+        <header class="toolbar">
+          <h1>Networks</h1>
+          <div class="spacer"></div>
+          <button class="btn" id="recheck"><i data-i="refresh"></i>Check connections</button>
+        </header>
+        <div class="page">
+          <p class="lead">Every network that's switched on and online downloads its own share of each file. Add more connections (another Wi-Fi adapter, a phone over USB, Ethernet) and they show up here automatically.</p>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Connections</h2><span class="muted" id="netSummary"></span></div>
+            <div id="netList" class="net-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Total speed limit</h2></div>
+            <div class="form-row">
+              <div><div class="label">Limit all downloads</div><div class="hint">Applies across every network, torrents included. 0 means no limit.</div></div>
+              <div class="unit-input"><input type="number" min="0" step="0.5" id="globalCap"><span>MB/s</span></div>
+            </div>
+          </div>
+
+          <div class="panel" id="multiHelp">
+            <div class="panel-head"><h2>Using several hotspots at once</h2></div>
+            <div class="help">
+              <p>A computer joins one Wi-Fi network per Wi-Fi adapter. To combine several hotspots:</p>
+              <ul>
+                <li><b>Phones over USB:</b> plug in each phone and turn on <i>USB tethering</i> (Android) or <i>Personal Hotspot</i> (iPhone). Each phone is its own connection, so no extra Wi-Fi adapter is needed. This is the most reliable way to add phones.</li>
+                <li><b>More Wi-Fi hotspots:</b> plug in a USB Wi-Fi adapter for each extra hotspot and join a different network on each one.</li>
+                <li><b>Ethernet</b> and USB Ethernet adapters work alongside Wi-Fi.</li>
+              </ul>
+              <p class="muted" id="macHelp" hidden>On macOS, Android USB tethering needs a driver such as HoRNDIS. iPhone USB works out of the box. Most USB Wi-Fi adapters have no current macOS drivers.</p>
+            </div>
+            <div class="form-row" id="winPolicy" hidden>
+              <div>
+                <div class="label">Keep all networks connected</div>
+                <div class="hint">By default Windows drops a second connection once another one is online. Turning this on changes that Windows policy and asks for administrator permission. Reconnect your networks afterwards.</div>
+              </div>
+              <div class="policy-ctl"><span class="badge" id="policyState"></span><button class="btn" id="policyBtn"></button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="view-settings" class="view">
+        <header class="toolbar"><h1>Settings</h1></header>
+        <div class="page narrow">
+          <div class="panel">
+            <div class="panel-head"><h2>Downloads</h2></div>
+            <div class="form-row"><div><div class="label">Save files to</div><div class="hint path" id="setDir"></div></div><button class="btn" id="pickDir">Change…</button></div>
+            <div class="form-row"><div><div class="label">Sort into folders by type</div><div class="hint">Video, Music, Documents, Archives, Programs, Torrents…</div></div><label class="switch"><input type="checkbox" id="setCategorize"><span></span></label></div>
+            <div class="form-row"><div><div class="label">Downloads at the same time</div></div><input type="number" id="setConcurrent" min="1" max="10"></div>
+            <div class="form-row"><div><div class="label">Connections per network</div><div class="hint">More connections help on fast links. 4–8 works for most servers.</div></div><input type="number" id="setConns" min="1" max="16"></div>
+            <div class="form-row"><div><div class="label">When all downloads finish</div></div>
+              <select id="setAfter"><option value="none">Do nothing</option><option value="quit">Quit DownMan</option><option value="sleep">Sleep</option><option value="shutdown">Shut down</option></select></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Schedule</h2></div>
+            <div class="form-row"><div><div class="label">Only download during set hours</div><div class="hint">Downloads outside the window wait in the queue.</div></div><label class="switch"><input type="checkbox" id="setSched"><span></span></label></div>
+            <div class="form-row"><div><div class="label">Between</div></div><div class="time-range"><input type="time" id="setStart"><span>and</span><input type="time" id="setEnd"></div></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>General</h2></div>
+            <div class="form-row"><div><div class="label">Appearance</div></div><select id="setTheme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Match system</option></select></div>
+            <div class="form-row"><div><div class="label">Offer to download copied links</div></div><label class="switch"><input type="checkbox" id="setClip"><span></span></label></div>
+            <div class="form-row"><div><div class="label">Notifications</div></div><label class="switch"><input type="checkbox" id="setNotify"><span></span></label></div>
+            <div class="form-row"><div><div class="label">Keep running in the background when closed</div></div><label class="switch"><input type="checkbox" id="setTray"><span></span></label></div>
+            <div class="form-row"><div><div class="label">Open at login</div></div><label class="switch"><input type="checkbox" id="setLogin"><span></span></label></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Browser extension</h2></div>
+            <div class="form-row"><div><div class="label">Connection token</div><div class="hint">Paste this into the DownMan extension's options. Listening on <code id="extPort"></code>.</div></div>
+              <div class="inline"><code id="extToken" class="token"></code><button class="btn" id="copyToken">Copy</button><button class="btn" id="newToken">Reset</button></div></div>
+            <div class="form-row"><div><div class="label">Install the extension</div><div class="hint">In Chrome, Edge or Brave open the extensions page, turn on Developer mode, choose Load unpacked and pick this folder.</div></div><button class="btn" id="openExt">Show folder</button></div>
+          </div>
+          <p class="about" id="about"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="banner" class="banner" hidden></div>
+  <div id="toasts" class="toasts"></div>
+  <div id="menu" class="menu" hidden></div>
+  <div id="dropveil" class="dropveil" hidden><div>Drop to add</div></div>
+
+  <dialog id="addDlg">
+    <form method="dialog" id="addForm">
+      <div class="dlg-head"><h2>New download</h2></div>
+      <div class="dlg-body">
+        <label class="label" for="addText">Links</label>
+        <textarea id="addText" rows="5" spellcheck="false" placeholder="https://example.com/file.zip&#10;magnet:?xt=urn:btih:…"></textarea>
+        <div class="hint">One per line. HTTP, HTTPS, magnet and .torrent links. Use <code>[01-20]</code> for a numbered series.</div>
+        <div class="form-row"><div><div class="label">Save to</div><div class="hint path" id="addDir">Default folder</div></div><button type="button" class="btn" id="addPick">Change…</button></div>
+        <div class="form-row"><div><div class="label">SHA-256 checksum</div><div class="hint">Optional. Verifies a single file after download.</div></div><input id="addHash" class="hash" spellcheck="false"></div>
+        <div class="form-row"><div><div class="label">Add paused</div></div><label class="switch"><input type="checkbox" id="addPaused"><span></span></label></div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="btn" id="addTorrent">Open .torrent file…</button>
+        <div class="spacer"></div>
+        <button type="button" class="btn" id="addCancel">Cancel</button>
+        <button type="submit" class="btn primary" id="addGo">Download</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

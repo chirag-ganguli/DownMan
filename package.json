@@ -1,0 +1,76 @@
+{
+  "name": "down-man",
+  "productName": "DownMan",
+  "version": "1.0.0",
+  "description": "Multi-network download manager: combine Wi-Fi, Ethernet and tethering to download files and torrents faster.",
+  "main": "src/main/main.js",
+  "author": "DownMan contributors",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "icon": "node scripts/make-icon.js",
+    "test": "node test/engine.test.js",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist": "electron-builder --publish never"
+  },
+  "dependencies": {
+    "webtorrent": "^2.8.5"
+  },
+  "overrides": {
+    "uint8-util": "2.2.6"
+  },
+  "devDependencies": {
+    "electron": "^39.8.10",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.downman.desktop",
+    "productName": "DownMan",
+    "npmRebuild": false,
+    "afterPack": "scripts/after-pack.js",
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "extension",
+        "to": "extension"
+      }
+    ],
+    "protocols": [
+      {
+        "name": "Magnet link",
+        "schemes": [
+          "magnet"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-${version}-windows-${arch}-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-windows-${arch}-portable.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.utilities",
+      "icon": "build/icon.png",
+      "artifactName": "${productName}-${version}-macos-${arch}.${ext}"
+    }
+  }
+}

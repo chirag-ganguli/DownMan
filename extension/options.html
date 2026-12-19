@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>DownMan options</title>
+<style>
+  body { font: 14px system-ui, sans-serif; width: 340px; padding: 16px; color: #1d1b33; }
+  h1 { font-size: 16px; margin: 0 0 12px; }
+  label { display: block; margin: 10px 0 4px; font-weight: 600; }
+  input[type=text], input[type=number] { width: 100%; padding: 7px 9px; border: 1px solid #d8d4f0; border-radius: 8px; box-sizing: border-box; }
+  button { margin-top: 12px; padding: 8px 14px; border: 0; border-radius: 10px; background: #7c5cff; color: #fff; font-weight: 600; cursor: pointer; }
+  #msg { margin-top: 8px; color: #1fb98f; min-height: 1.2em; }
+</style>
+<h1>DownMan link sender</h1>
+<label>Token <small>(DownMan → Settings → Browser extension)</small></label>
+<input type="text" id="token" autocomplete="off">
+<label>Port</label>
+<input type="number" id="port" value="6860">
+<label><input type="checkbox" id="capture"> Capture browser downloads automatically</label>
+<button id="save">Save and test</button>
+<div id="msg"></div>
+<script src="options.js"></script>

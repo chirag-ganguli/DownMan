@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "DownMan Link Sender",
+  "version": "1.0.0",
+  "description": "Send links and downloads from your browser to the DownMan desktop app.",
+  "permissions": ["contextMenus", "downloads", "storage", "cookies", "notifications"],
+  "host_permissions": ["http://127.0.0.1/*", "https://*/*", "http://*/*"],
+  "background": { "service_worker": "background.js" },
+  "options_page": "options.html",
+  "action": { "default_title": "DownMan", "default_popup": "options.html" }
+}

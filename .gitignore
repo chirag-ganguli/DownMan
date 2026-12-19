@@ -4,7 +4,7 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
-test/
+
 
 # written by CI for the updater
 src/main/build-info.json

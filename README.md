@@ -18,6 +18,21 @@ The builds aren't code-signed yet:
 - **macOS:** copy DownMan to Applications, then run this once in Terminal:
   `xattr -dr com.apple.quarantine /Applications/DownMan.app`
 
+## Updates
+
+DownMan checks GitHub for a new version at startup and every 6 hours. When one is found, an **Update available** card appears in the sidebar. **Settings → About & updates** shows the release notes and has a **Check for updates** button. Nothing is downloaded or installed until you click **Update now**. Then DownMan:
+
+1. downloads the right file for your system and checks its SHA-256 against the release's `update.json`,
+2. installs it:
+   - **Windows installer:** runs the new installer silently
+   - **Windows portable .exe:** replaces the .exe file
+   - **macOS:** swaps the app bundle in place
+3. restarts as the new version.
+
+Copies built from a version tag follow stable releases. Copies built from `main` follow the rolling **nightly** build and update whenever a newer commit is published. Local builds (`npm start`) never check automatically. Automatic checks can be turned off in Settings.
+
+The updater doesn't use the GitHub API, which limits anonymous use to 60 requests per hour per IP. It downloads `update.json` like any other release file. Downloads are only accepted from this repository's releases, and redirects only to GitHub's own download servers.
+
 ## Combining several networks and hotspots
 
 Each network that is switched on and has internet downloads its own share of every HTTP/HTTPS file. DownMan finds new connections within a few seconds and tests each one for internet access on its own.
@@ -61,8 +76,8 @@ A computer joins one Wi-Fi network per Wi-Fi adapter, so:
 
 | Event | Result |
 | --- | --- |
-| Push to `main` or `master` | Rebuilds the **latest** pre-release on the Releases page with the new installers |
-| Push a tag such as `v1.2.0` | Creates a permanent **v1.2.0** release. The app version is taken from the tag. |
+| Push to `main` or `master` | Rebuilds the rolling **nightly** pre-release with the new installers. Installed nightly copies offer the update. |
+| Push a tag such as `v1.2.0` | Creates a permanent **v1.2.0** release. The app version is taken from the tag, and installed stable copies offer the update. |
 | Pull request | Builds and tests only. Installers are attached to the workflow run. |
 
 To publish a version:
@@ -102,6 +117,8 @@ Building on Windows:
 
 - `node test/live.js [url]` downloads a real file over your physical networks. `node test/live-torrent.js` fetches part of the public-domain *Sintel* torrent.
 - `scripts/slow-server.js` serves large rate-limited test files. `scripts/shot.ps1` launches the app and saves a screenshot.
+- `npm test` also runs `test/updater.test.js` (manifest checks, version comparison, SHA-256 verification, refusal of other hosts) against a local stand-in for GitHub.
+- `scripts/e2e-update-win.ps1` and `scripts/e2e-update-portable.ps1` build v1.0.0 and v1.0.1, update one to the other through the real UI, and check that the new version restarts. They clean up after themselves.
 - `package.json` pins `uint8-util` to 2.2.6 through `overrides`, because 2.3.3 breaks WebTorrent's magnet handling.
 - Electron 39 or newer is required. Electron 33 (Node 20) crashes when loading `fs-native-extensions`, a WebTorrent storage dependency.
 - Native modules ship as N-API prebuilds, so `npmRebuild` is off. Every runner builds for its own architecture.
@@ -116,6 +133,8 @@ src/main/engine/netinfo      adapter type / Wi-Fi name lookup and per-adapter in
 src/main/engine/torrent      WebTorrent wrapper
 src/renderer/                UI (plain HTML/CSS/JS)
 extension/                   Chromium extension (Manifest V3)
+src/main/updater-core.js     update manifest, version checks, verified downloads (no Electron, unit tested)
+src/main/updater.js          update state, scheduled checks, installing on Windows and macOS
 scripts/after-pack.js        ad-hoc signs macOS builds when no certificate is configured
 .github/workflows/           CI builds and releases
 ```

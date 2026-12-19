@@ -27,6 +27,13 @@
         <button class="nav-item" data-view="settings"><i data-i="gear"></i><span>Settings</span></button>
       </div>
 
+      <div class="update-card" id="updCard" hidden>
+        <div class="upd-title"><i data-i="update"></i><span id="updCardTitle">Update available</span></div>
+        <div class="upd-sub" id="updCardSub"></div>
+        <div class="bar upd-bar" id="updCardBar" hidden><i></i></div>
+        <div class="upd-actions"><button class="btn primary small" id="updCardBtn">Update now</button><button class="btn ghost small" id="updCardMore">Details</button></div>
+      </div>
+
       <div class="sidebar-foot">
         <div class="foot-row"><span class="muted">Download speed</span><strong id="footSpeed">0 KB/s</strong></div>
         <div class="foot-row"><span class="muted">Networks in use</span><strong id="footNets">0</strong></div>
@@ -152,6 +159,21 @@
             <div class="form-row"><div><div class="label">Connection token</div><div class="hint">Paste this into the DownMan extension's options. Listening on <code id="extPort"></code>.</div></div>
               <div class="inline"><code id="extToken" class="token"></code><button class="btn" id="copyToken">Copy</button><button class="btn" id="newToken">Reset</button></div></div>
             <div class="form-row"><div><div class="label">Install the extension</div><div class="hint">In Chrome, Edge or Brave open the extensions page, turn on Developer mode, choose Load unpacked and pick this folder.</div></div><button class="btn" id="openExt">Show folder</button></div>
+          </div>
+          <div class="panel" id="updPanel">
+            <div class="panel-head"><h2>About &amp; updates</h2></div>
+            <div class="form-row">
+              <div><div class="label" id="updVersion">DownMan</div><div class="hint" id="updStatus"></div></div>
+              <div class="inline">
+                <button class="btn" id="updNotesBtn" hidden>Release notes</button>
+                <button class="btn" id="updCancel" hidden>Cancel</button>
+                <button class="btn" id="updCheck">Check for updates</button>
+                <button class="btn primary" id="updInstall" hidden>Update now</button>
+              </div>
+            </div>
+            <div class="upd-progress" id="updProgress" hidden><div class="bar"><i></i></div><span class="muted" id="updProgressText"></span></div>
+            <pre class="upd-notes" id="updNotes" hidden></pre>
+            <div class="form-row"><div><div class="label">Check for updates automatically</div><div class="hint">Checks GitHub at startup and every 6 hours. Nothing is installed until you click Update now.</div></div><label class="switch"><input type="checkbox" id="setAutoUpdate"><span></span></label></div>
           </div>
           <p class="about" id="about"></p>
         </div>

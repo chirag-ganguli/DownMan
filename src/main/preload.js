@@ -25,5 +25,8 @@ contextBridge.exposeInMainWorld('dm', {
   multiPolicy: call('multi-policy'),
   setMultiPolicy: call('set-multi-policy'),
   pathForFile: f => webUtils.getPathForFile(f),
-  onTick: on('tick'), onToast: on('toast'), onClipboard: on('clipboard-link'), onAfterAll: on('after-all')
+  updateState: call('update-state'), checkUpdate: call('update-check'), installUpdate: call('update-install'),
+  cancelUpdate: call('update-cancel'), openUpdatePage: call('update-page'),
+  onTick: on('tick'), onToast: on('toast'), onClipboard: on('clipboard-link'), onAfterAll: on('after-all'),
+  onUpdate: on('update-state'), onOpenView: on('open-view')
 });

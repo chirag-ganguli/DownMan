@@ -28,7 +28,8 @@ const ICONS = {
   usb: 'M12 3v13M12 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM12 13l-4-3V7M12 10l4-2.5V5M7 5.5h2v2H7zM15 3.5h2v2h-2z',
   ethernet: 'M5 9h14v8H5zM8 17v3M12 17v3M16 17v3M9 9V6h6v3',
   globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18',
-  magnet: 'M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4zM6 8h4M14 8h4'
+  magnet: 'M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4zM6 8h4M14 8h4',
+  update: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 16V8m0 0l-3.5 3.5M12 8l3.5 3.5'
 };
 const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ''}"/></svg>`;
 const $ = (s, r = document) => r.querySelector(s);
@@ -474,6 +475,7 @@ function fillSettings() {
   $('#setSched').checked = s.schedule.enabled; $('#setStart').value = s.schedule.start; $('#setEnd').value = s.schedule.end;
   $('#setTheme').value = s.theme; $('#setClip').checked = s.clipboardWatch; $('#setNotify').checked = s.notifications;
   $('#setTray').checked = s.closeToTray; $('#setLogin').checked = s.launchAtLogin;
+  $('#setAutoUpdate').checked = s.autoUpdateCheck !== false;
   $('#extPort').textContent = '127.0.0.1:' + s.extension.port; $('#extToken').textContent = s.extension.token;
   $('#about').textContent = `DownMan ${S.version} for ${S.platform === 'darwin' ? 'macOS' : S.platform === 'win32' ? 'Windows' : S.platform}`;
 }
@@ -493,6 +495,68 @@ function bindSettings() {
   $('#copyToken').onclick = () => { navigator.clipboard.writeText(S.settings.extension.token); toast('Token copied'); };
   $('#newToken').onclick = async () => { if (confirm('Create a new token? The browser extension will need the new one.')) { S.settings = await dm.regenToken(); fillSettings(); } };
   $('#openExt').onclick = () => dm.openExtensionFolder();
+}
+
+// ---------- updates ----------
+let U = null;
+function renderUpdate(st) {
+  if (!st) return;
+  U = st;
+  const cur = st.current;
+  const u = st.update;
+  const channel = cur.channel === 'stable' ? 'Release' : cur.channel === 'nightly' ? `Latest build${cur.commit ? ' ' + cur.commit : ''}` : 'Development build';
+  $('#updVersion').textContent = `DownMan ${cur.version}`;
+  const pct = st.progress && st.progress.total ? Math.min(100, st.progress.done / st.progress.total * 100) : 0;
+  const statusText = {
+    idle: cur.configured ? (cur.channel === 'dev' ? `${channel}. Automatic checks are off for local builds.` : `${channel}.`) : `${channel}. Update checks work in builds published on GitHub.`,
+    checking: 'Checking for updates…',
+    uptodate: `${channel}. You're up to date${st.checkedAt ? ` (checked ${ago(st.checkedAt).toLowerCase()})` : ''}.`,
+    available: u ? `${u.label} is available${u.size ? ` (${fmtBytes(u.size)})` : ''}.${u.canInstall ? '' : ' Download it from the releases page.'}` : '',
+    downloading: u ? `Downloading ${u.label}…` : 'Downloading…',
+    installing: 'Installing the update. DownMan will restart.',
+    error: st.error || 'Update failed.'
+  }[st.status] || '';
+  $('#updStatus').textContent = statusText;
+  $('#updStatus').style.color = st.status === 'error' ? 'var(--bad)' : '';
+
+  const busy = ['checking', 'downloading', 'installing'].includes(st.status);
+  $('#updCheck').disabled = busy || !cur.configured;
+  $('#updCheck').hidden = st.status === 'downloading' || st.status === 'installing';
+  $('#updInstall').hidden = !(u && (st.status === 'available' || (st.status === 'error' && u)));
+  $('#updInstall').textContent = u && u.canInstall ? 'Update now' : 'Open download page';
+  $('#updCancel').hidden = st.status !== 'downloading';
+  $('#updNotesBtn').hidden = !(u && u.notes);
+  if (!u || !u.notes) $('#updNotes').hidden = true;
+  else $('#updNotes').textContent = u.notes;
+  $('#updProgress').hidden = st.status !== 'downloading';
+  $('#updProgress .bar i').style.width = pct + '%';
+  $('#updProgressText').textContent = st.progress ? `${fmtBytes(st.progress.done)}${st.progress.total ? ' of ' + fmtBytes(st.progress.total) : ''}` : '';
+
+  // sidebar card
+  const showCard = u && ['available', 'downloading', 'installing'].includes(st.status) || (st.status === 'error' && u);
+  $('#updCard').hidden = !showCard;
+  if (showCard) {
+    $('#updCardTitle').textContent = st.status === 'installing' ? 'Installing update…' : st.status === 'downloading' ? 'Downloading update' : st.status === 'error' ? 'Update failed' : 'Update available';
+    $('#updCardSub').textContent = st.status === 'downloading' ? `${u.label} · ${Math.floor(pct)}%` : st.status === 'error' ? st.error : u.label;
+    $('#updCardBar').hidden = st.status !== 'downloading';
+    $('#updCardBar i').style.width = pct + '%';
+    $('#updCardBtn').hidden = st.status === 'downloading' || st.status === 'installing';
+    $('#updCardBtn').textContent = st.status === 'error' ? 'Try again' : u.canInstall ? 'Update now' : 'Download';
+    $('#updCardMore').textContent = st.status === 'downloading' ? 'Cancel' : 'Details';
+    $('#updCardMore').hidden = st.status === 'installing';
+  }
+}
+function bindUpdates() {
+  const install = () => dm.installUpdate();
+  $('#updCheck').onclick = () => dm.checkUpdate();
+  $('#updInstall').onclick = install;
+  $('#updCancel').onclick = () => dm.cancelUpdate();
+  $('#updNotesBtn').onclick = () => { $('#updNotes').hidden = !$('#updNotes').hidden; };
+  $('#updCardBtn').onclick = install;
+  $('#updCardMore').onclick = () => (U && U.status === 'downloading' ? dm.cancelUpdate() : (setView('settings'), $('#updPanel').scrollIntoView({ block: 'center' })));
+  $('#setAutoUpdate').addEventListener('change', e => patch({ autoUpdateCheck: e.target.checked }));
+  dm.onUpdate(renderUpdate);
+  dm.updateState().then(renderUpdate);
 }
 
 // ---------- add dialog ----------
@@ -528,7 +592,8 @@ async function init() {
   const st = await dm.state();
   S.settings = st.settings; S.platform = st.platform; S.version = st.version; S.defaultDir = st.defaultDir;
   if (st.platform === 'darwin') { document.body.classList.add('mac'); $('#kbdMod').textContent = '⌘'; $('#macHelp').hidden = false; }
-  fillSettings(); bindSettings();
+  fillSettings(); bindSettings(); bindUpdates();
+  dm.onOpenView(v => setView(v));
 
   $$('.nav-item').forEach(b => b.onclick = () => (b.dataset.f ? setFilter(b.dataset.f) : setView(b.dataset.view)));
   $('#search').oninput = e => { S.search = e.target.value.trim().toLowerCase(); renderList(); };

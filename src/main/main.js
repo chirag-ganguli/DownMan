@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { Store, deepMerge } = require('./engine/store');
 const { Manager, classify } = require('./engine/manager');
+const { AppUpdater, replaceModeFromArgs } = require('./updater');
 
 const DEFAULTS = {
   downloadDir: '',
@@ -20,13 +21,14 @@ const DEFAULTS = {
   closeToTray: true,
   launchAtLogin: false,
   afterAll: 'none',
+  autoUpdateCheck: true,
   schedule: { enabled: false, start: '01:00', end: '07:00' },
   extension: { enabled: true, port: 6860, token: '' },
   interfaces: {},
   usage: { date: '', bytes: {} }
 };
 
-let win = null, tray = null, manager = null, quitting = false, extServer = null;
+let win = null, tray = null, manager = null, quitting = false, extServer = null, updater = null;
 let lastClip = '';
 
 // Never let a stray error in one download take the whole app down; log it instead.
@@ -38,7 +40,8 @@ function logError(kind, e) {
 process.on('uncaughtException', e => logError('uncaughtException', e));
 process.on('unhandledRejection', e => logError('unhandledRejection', e));
 
-if (!app.requestSingleInstanceLock()) { app.quit(); }
+const replacing = replaceModeFromArgs(process.argv); // finishing a portable update; no UI
+if (!replacing && !app.requestSingleInstanceLock()) { app.quit(); }
 app.on('second-instance', (_e, argv) => {
   showWindow();
   handleArgs(argv);
@@ -63,10 +66,18 @@ function createWindow() {
   win.removeMenu?.();
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   win.once('ready-to-show', () => win.show());
+  if (process.env.DOWNMAN_TEST_CLICKS) { // dev aid: "ms:selector,ms:selector" clicks UI elements for end-to-end tests
+    win.webContents.once('did-finish-load', () => {
+      for (const step of process.env.DOWNMAN_TEST_CLICKS.split(',')) {
+        const [ms, sel] = step.split(/:(.+)/);
+        setTimeout(() => win.webContents.executeJavaScript(`document.querySelector(${JSON.stringify(sel)})?.click()`).catch(() => {}), +ms);
+      }
+    });
+  }
   if (process.env.DOWNMAN_SCREENSHOT) { // dev aid: capture the window after a few seconds, then quit
     const [file, view = 'downloads', delay = '6000'] = process.env.DOWNMAN_SCREENSHOT.split('|');
     win.webContents.on('did-finish-load', () => setTimeout(async () => {
-      await win.webContents.executeJavaScript(`document.querySelector('[data-view="${view}"]').click()`);
+      await win.webContents.executeJavaScript(`document.querySelector('[data-view="${view}"]').click(); document.querySelector('#updPanel')?.scrollIntoView({ block: 'end' })`);
       setTimeout(async () => {
         const img = await win.webContents.capturePage();
         fs.writeFileSync(file, img.toPNG());
@@ -107,6 +118,8 @@ function buildTray() {
     { type: 'separator' },
     { label: 'Pause all', click: () => manager.pauseAll() },
     { label: 'Resume all', click: () => manager.resumeAll() },
+    { type: 'separator' },
+    { label: 'Check for updates…', click: () => { showWindow(); send('open-view', 'settings'); updater.check(true); } },
     { type: 'separator' },
     { label: 'Quit', click: () => { quitting = true; app.quit(); } }
   ]);
@@ -216,7 +229,7 @@ function setupIpc() {
   });
   h('set-settings', patch => {
     const s = manager.settings;
-    const allowed = ['downloadDir', 'maxConcurrent', 'connectionsPerNetwork', 'globalLimitKB', 'categorize', 'theme', 'clipboardWatch', 'notifications', 'closeToTray', 'launchAtLogin', 'afterAll', 'schedule'];
+    const allowed = ['downloadDir', 'maxConcurrent', 'connectionsPerNetwork', 'globalLimitKB', 'categorize', 'theme', 'clipboardWatch', 'notifications', 'closeToTray', 'launchAtLogin', 'afterAll', 'schedule', 'autoUpdateCheck'];
     for (const k of allowed) if (k in patch) s[k] = k === 'schedule' ? deepMerge(s.schedule, patch.schedule) : patch[k];
     s.maxConcurrent = clamp(s.maxConcurrent, 1, 10);
     s.connectionsPerNetwork = clamp(s.connectionsPerNetwork, 1, 16);
@@ -248,6 +261,11 @@ function setupIpc() {
       else execFile('pmset', ['sleepnow']);
     }
   });
+  h('update-state', () => updater.publicState());
+  h('update-check', () => updater.check(true));
+  h('update-install', () => updater.install());
+  h('update-cancel', () => updater.cancel());
+  h('update-page', () => updater.openPage());
   h('open-external', url => { if (/^https?:\/\//.test(url)) shell.openExternal(url); });
   h('regen-token', () => {
     manager.settings.extension.token = crypto.randomBytes(16).toString('hex');
@@ -288,6 +306,7 @@ function clamp(v, a, b) { v = Math.round(+v || a); return Math.min(b, Math.max(a
 function publicSettings() { return JSON.parse(JSON.stringify(manager.settings)); }
 
 app.whenReady().then(() => {
+  if (replacing) return;
   const userData = app.getPath('userData');
   const settingsStore = new Store(path.join(userData, 'settings.json'), DEFAULTS);
   const itemsStore = new Store(path.join(userData, 'downloads.json'), []);
@@ -296,11 +315,18 @@ app.whenReady().then(() => {
   nativeTheme.themeSource = manager.settings.theme;
   settingsStore.save(true);
 
+  updater = new AppUpdater({
+    getSettings: () => manager.settings,
+    send: state => send('update-state', state),
+    quit: () => { quitting = true; app.quit(); }
+  });
+
   setupIpc();
   createWindow();
   buildTray();
   startExtensionServer();
   watchClipboard();
+  updater.start();
   app.setAsDefaultProtocolClient('magnet');
   handleArgs(process.argv.slice(app.isPackaged ? 0 : 1));
   if (process.env.DOWNMAN_SEED) manager.addMany(process.env.DOWNMAN_SEED.split(',').join('\n')); // dev aid

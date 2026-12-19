@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "icon": "node scripts/make-icon.js",
-    "test": "node test/engine.test.js",
+    "test": "node test/engine.test.js && node test/updater.test.js",
     "dist:win": "electron-builder --win --publish never",
     "dist:mac": "electron-builder --mac --publish never",
     "dist": "electron-builder --publish never"

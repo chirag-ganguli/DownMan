@@ -5,7 +5,7 @@
   "description": "Multi-network download manager: combine Wi-Fi, Ethernet and tethering to download files and torrents faster.",
   "main": "src/main/main.js",
   "author": "DownMan contributors",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "scripts": {
     "start": "electron .",
     "icon": "node scripts/make-icon.js",

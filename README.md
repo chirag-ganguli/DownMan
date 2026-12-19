@@ -122,4 +122,4 @@ scripts/after-pack.js        ad-hoc signs macOS builds when no certificate is co
 
 ## License
 
-MIT
+DownMan is licensed under the [GNU General Public License v3.0](LICENSE). You may use, study, share and modify it. Copies and modified versions you distribute must also be released under GPL-3.0, with their source code.
